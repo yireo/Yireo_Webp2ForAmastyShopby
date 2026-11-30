@@ -4,7 +4,6 @@ namespace Yireo\Webp2ForAmastyShopby\Test\Integration;
 
 use Amasty\Shopby\Plugin\Ajax\ProductListWrapper;
 use Magento\Catalog\Block\Product\ListProduct;
-use Magento\Framework\App\Filesystem\DirectoryList;
 use Magento\Framework\Component\ComponentRegistrar;
 use Magento\Framework\ObjectManagerInterface;
 use Magento\Framework\UrlInterface;
@@ -12,6 +11,7 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Yireo\NextGenImages\Util\UrlConvertor;
 
 /**
  * @magentoAppArea frontend
@@ -27,6 +27,16 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
         $this->objectManager = Bootstrap::getObjectManager();
         $this->fixtureImageFiles();
         $this->setLayoutHandles(['default', 'catalog_category_view']);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (['flowers.jpg', 'flowers.webp'] as $fileName) {
+            $path = $this->getImagePath($fileName);
+            if (is_file($path)) {
+                unlink($path);
+            }
+        }
     }
 
     /**
@@ -84,12 +94,9 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
     public function testLeavesExistingPictureAlone(): void
     {
         $html = '<picture><source type="image/webp" srcset="' . $this->getImageUrl('flowers.webp') . '">'
-            . $this->getImageHtml() . '</picture>';
+            . '<img src="' . $this->getImageUrl('flowers.jpg') . '" alt="Flowers"/></picture>';
 
-        $result = $this->renderProductList($html);
-
-        $this->assertSame(1, substr_count($result, '<picture'));
-        $this->assertSame(1, substr_count($result, 'type="image/webp"'));
+        $this->assertSame($html, $this->renderProductList($html));
     }
 
     /**
@@ -106,12 +113,11 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
         $this->assertStringContainsString('https://example.com/some/image.jpg', $result);
     }
 
-    private function renderProductList(string $html): mixed
+    private function renderProductList(string $html): string
     {
-        $productListWrapper = $this->objectManager->get(ProductListWrapper::class);
-        $block = $this->objectManager->get(LayoutInterface::class)->createBlock(ListProduct::class);
-
-        return $productListWrapper->afterToHtml($block, $html);
+        $productListWrapper = $this->get(ProductListWrapper::class);
+        $block = $this->get(LayoutInterface::class)->createBlock(ListProduct::class);
+        return (string)$productListWrapper->afterToHtml($block, $html);
     }
 
     /**
@@ -119,7 +125,7 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
      */
     private function setLayoutHandles(array $handles): void
     {
-        $layoutUpdate = $this->objectManager->get(LayoutInterface::class)->getUpdate();
+        $layoutUpdate = $this->get(LayoutInterface::class)->getUpdate();
         foreach ($layoutUpdate->getHandles() as $handle) {
             $layoutUpdate->removeHandle($handle);
         }
@@ -135,19 +141,23 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
 
     private function getImageUrl(string $fileName): string
     {
-        $store = $this->objectManager->get(StoreManagerInterface::class)->getStore();
+        $store = $this->get(StoreManagerInterface::class)->getStore();
         return $store->getBaseUrl(UrlInterface::URL_TYPE_MEDIA) . self::MEDIA_FOLDER . '/' . $fileName;
+    }
+
+    private function getImagePath(string $fileName): string
+    {
+        return $this->get(UrlConvertor::class)->getFilenameFromUrl($this->getImageUrl($fileName));
     }
 
     private function fixtureImageFiles(): void
     {
-        $mediaPath = $this->objectManager->get(DirectoryList::class)->getPath(DirectoryList::MEDIA)
-            . '/' . self::MEDIA_FOLDER;
+        $mediaPath = dirname($this->getImagePath('flowers.jpg'));
         if (!is_dir($mediaPath)) {
             mkdir($mediaPath, 0777, true);
         }
 
-        $componentRegistrar = $this->objectManager->get(ComponentRegistrar::class);
+        $componentRegistrar = $this->get(ComponentRegistrar::class);
         $imagesPath = $componentRegistrar->getPath(ComponentRegistrar::MODULE, 'Yireo_Webp2')
             . '/view/frontend/web/images/test';
 
@@ -156,5 +166,20 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
         }
 
         touch($mediaPath . '/flowers.webp', time() + 60);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $className
+     * @return T
+     */
+    private function get(string $className): object
+    {
+        $object = $this->objectManager->get($className);
+        if (!$object instanceof $className) {
+            $this->fail('Unable to get "' . $className . '" from the object manager');
+        }
+
+        return $object;
     }
 }

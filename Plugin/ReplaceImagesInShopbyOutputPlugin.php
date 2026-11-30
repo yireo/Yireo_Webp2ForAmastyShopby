@@ -4,14 +4,16 @@ declare(strict_types=1);
 namespace Yireo\Webp2ForAmastyShopby\Plugin;
 
 use Amasty\Shopby\Plugin\Ajax\ProductListWrapper;
-use Yireo\NextGenImages\Config\Config;
+use Magento\Framework\View\LayoutInterface;
 use Yireo\NextGenImages\Util\HtmlReplacer;
+use Yireo\NextGenImages\Util\ShouldModifyOutput;
 
 class ReplaceImagesInShopbyOutputPlugin
 {
     public function __construct(
         private readonly HtmlReplacer $htmlReplacer,
-        private readonly Config $config
+        private readonly ShouldModifyOutput $shouldModifyOutput,
+        private readonly LayoutInterface $layout
     ) {
     }
 
@@ -26,7 +28,7 @@ class ReplaceImagesInShopbyOutputPlugin
             return $result;
         }
 
-        if (!$this->config->enabled()) {
+        if (!$this->shouldModifyOutput->shouldModifyOutput($this->layout)) {
             return $result;
         }
 
