@@ -1,0 +1,18 @@
+{
+    "name": "yireo/magento2-webp2-for-amasty-shopby-test-fixture",
+    "version": "1.0.0",
+    "description": "Test fixture for Yireo_Webp2ForAmastyShopby: Creates a category with products for the Playwright tests. Do not install in production.",
+    "type": "magento2-module",
+    "require": {
+        "yireo/magento2-webp2-for-amasty-shopby": "*"
+    },
+    "license": "OSL-3.0",
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Yireo\\Webp2ForAmastyShopbyTestFixture\\": ""
+        }
+    }
+}

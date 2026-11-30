@@ -2,12 +2,11 @@ import {test as baseTest, expect, Page} from '@playwright/test';
 
 export const HYVA_THEME = 'Hyva/default-csp';
 
-export const PRODUCT = {sku: 'yireo-webp2-amasty-shopby-product', name: 'Yireo Webp2 Amasty Shopby Product'};
-
 /**
- * The configure endpoint is not able to create categories, so the search results page is used as product list
+ * Category created by the fixture module Yireo_Webp2ForAmastyShopbyTestFixture, with products without an image so
+ * that the JPEG placeholder (a static file that exists in every environment) is converted
  */
-export const PRODUCT_LIST_URL = '/catalogsearch/result/?q=' + encodeURIComponent(PRODUCT.name);
+export const PRODUCT_LIST_URL = '/yireo-webp2-amasty-shopby.html';
 
 export const defaultConfig = {
     'yireo_webp2/settings/enabled': 1,
@@ -33,7 +32,6 @@ export type ConfigurePayload = {
  */
 export async function configure(page: Page, payload: ConfigurePayload = {}) {
     const requestData = {
-        product: PRODUCT,
         ...payload,
         config: {...defaultConfig, ...(payload.config ?? {})},
     };
@@ -76,7 +74,7 @@ export async function configureHyva(page: Page, payload: ConfigurePayload = {}) 
     }
 }
 
-const productListUrl = (): string => PRODUCT_LIST_URL + '&nocache=' + Date.now() + Math.random();
+const productListUrl = (): string => PRODUCT_LIST_URL + '?nocache=' + Date.now() + Math.random();
 
 /**
  * Open the product list twice: Static files (like the placeholder image) are only published once they are
@@ -95,8 +93,9 @@ export async function gotoProductList(page: Page) {
     }
 
     const response = await page.goto(productListUrl());
+    baseTest.skip(response?.status() === 404, 'Fixture module Yireo_Webp2ForAmastyShopbyTestFixture is not installed');
     expect(response?.status(), 'Status of product list ' + PRODUCT_LIST_URL).toBe(200);
-    baseTest.skip(await productImages(page).count() === 0, 'Product is not found in the search results');
+    await expect(productImages(page).first(), 'Product images of the fixture category').toBeAttached();
 }
 
 export function productImages(page: Page) {
