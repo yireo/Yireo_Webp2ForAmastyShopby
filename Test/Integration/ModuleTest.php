@@ -19,6 +19,7 @@ class ModuleTest extends TestCase
     public function testIfModuleAndDependenciesAreEnabled(): void
     {
         $moduleList = Bootstrap::getObjectManager()->create(ModuleList::class);
+        $this->assertInstanceOf(ModuleList::class, $moduleList);
         foreach (['Yireo_Webp2ForAmastyShopby', 'Amasty_Shopby', 'Yireo_NextGenImages', 'Yireo_Webp2'] as $moduleName) {
             $this->assertTrue($moduleList->has($moduleName), 'Module "' . $moduleName . '" is not enabled');
         }

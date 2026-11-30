@@ -19,7 +19,7 @@ class PluginRegistrationTest extends TestCase
 
     public function testPluginIsRegisteredOnProductListWrapper(): void
     {
-        $pluginList = Bootstrap::getObjectManager()->get(PluginListInterface::class);
+        $pluginList = $this->get(PluginListInterface::class);
         $next = (array)$pluginList->getNext(ProductListWrapper::class, 'afterToHtml');
 
         $this->assertContains(self::PLUGIN_NAME, (array)($next[DefinitionInterface::LISTENER_AFTER] ?? []));
@@ -34,5 +34,20 @@ class PluginRegistrationTest extends TestCase
         $productListWrapper = Bootstrap::getObjectManager()->get(ProductListWrapper::class);
 
         $this->assertInstanceOf(InterceptorInterface::class, $productListWrapper);
+    }
+
+    /**
+     * @template T of object
+     * @param class-string<T> $className
+     * @return T
+     */
+    private function get(string $className): object
+    {
+        $object = Bootstrap::getObjectManager()->get($className);
+        if (!$object instanceof $className) {
+            $this->fail('Unable to get "' . $className . '" from the object manager');
+        }
+
+        return $object;
     }
 }
