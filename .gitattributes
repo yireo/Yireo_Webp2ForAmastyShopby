@@ -7,3 +7,4 @@
 /.yireo-extension-builder.json export-ignore
 /Test export-ignore
 /hersir-additional.sh export-ignore
+/hersir-root-additional.sh export-ignore
