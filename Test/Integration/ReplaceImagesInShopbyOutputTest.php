@@ -11,6 +11,8 @@ use Magento\Framework\View\LayoutInterface;
 use Magento\Store\Model\StoreManagerInterface;
 use Magento\TestFramework\Helper\Bootstrap;
 use PHPUnit\Framework\TestCase;
+use Yireo\NextGenImages\Image\ImageFactory;
+use Yireo\NextGenImages\Image\TargetImageFactory;
 use Yireo\NextGenImages\Util\UrlConvertor;
 
 /**
@@ -31,8 +33,7 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['flowers.jpg', 'flowers.webp'] as $fileName) {
-            $path = $this->getImagePath($fileName);
+        foreach ([$this->getImagePath('flowers.jpg'), $this->getWebpImagePath()] as $path) {
             if (is_file($path)) {
                 unlink($path);
             }
@@ -49,7 +50,7 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
 
         $this->assertStringContainsString('<picture', $html);
         $this->assertStringContainsString('type="image/webp"', $html);
-        $this->assertStringContainsString(self::MEDIA_FOLDER . '/flowers.webp', $html);
+        $this->assertStringContainsString(self::MEDIA_FOLDER . '/' . basename($this->getWebpImagePath()), $html);
     }
 
     /**
@@ -93,7 +94,8 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
      */
     public function testLeavesExistingPictureAlone(): void
     {
-        $html = '<picture><source type="image/webp" srcset="' . $this->getImageUrl('flowers.webp') . '">'
+        $webpUrl = $this->getImageUrl(basename($this->getWebpImagePath()));
+        $html = '<picture><source type="image/webp" srcset="' . $webpUrl . '">'
             . '<img src="' . $this->getImageUrl('flowers.jpg') . '" alt="Flowers"/></picture>';
 
         $this->assertSame($html, $this->renderProductList($html));
@@ -161,11 +163,20 @@ class ReplaceImagesInShopbyOutputTest extends TestCase
         $imagesPath = $componentRegistrar->getPath(ComponentRegistrar::MODULE, 'Yireo_Webp2')
             . '/view/frontend/web/images/test';
 
-        foreach (['flowers.jpg', 'flowers.webp'] as $fileName) {
-            copy($imagesPath . '/' . $fileName, $mediaPath . '/' . $fileName);
-        }
+        copy($imagesPath . '/flowers.jpg', $mediaPath . '/flowers.jpg');
 
-        touch($mediaPath . '/flowers.webp', time() + 60);
+        $webpImagePath = $this->getWebpImagePath();
+        $webpFixturePath = is_file($imagesPath . '/flowers.jpg.webp')
+            ? $imagesPath . '/flowers.jpg.webp'
+            : $imagesPath . '/flowers.webp';
+        copy($webpFixturePath, $webpImagePath);
+        touch($webpImagePath, time() + 60);
+    }
+
+    private function getWebpImagePath(): string
+    {
+        $image = $this->get(ImageFactory::class)->createFromPath($this->getImagePath('flowers.jpg'));
+        return $this->get(TargetImageFactory::class)->create($image, 'webp')->getPath();
     }
 
     /**
