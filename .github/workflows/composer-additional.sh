@@ -1,5 +1,5 @@
 # CI-only stub for the commercial amasty/shopby, whose archives the mirror cannot serve
-composer config repositories.amasty-shopby-stub path package-source/.github/workflows/stubs/amasty-shopby
+composer config repositories.amasty-shopby-stub path package-source/.github/workflows/custom/stubs/amasty-shopby
 
 # The Playwright tests need the fixture module Yireo_Webp2ForAmastyShopbyTestFixture, which creates a category with products
 case "${GITHUB_JOB:-$CI_JOB_NAME}" in playwright*)
