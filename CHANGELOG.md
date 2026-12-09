@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.4] - 09 December 2026
+### Fixed
+- Amasty Shopby product list output was still converted on layout handles that NextGenImages skips (email handles and configured skipped handles like nextgenimages_skip)
+- Allow Yireo_NextGenImages 0.6, so the module can be installed together with Yireo_Webp2 0.15
+
 ## [0.0.3] - 25 November 2026
 ### Fixed
 - Images in Amasty Shopby AJAX output were converted even when NextGenImages was disabled
